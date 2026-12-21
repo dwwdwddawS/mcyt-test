@@ -325,31 +325,31 @@
       </div>
     </main>
 
-
-    <!-- Нижняя панель навигации -->
     <nav class="bottom-nav">
-      <button class="nav-item active" data-tab="catalog" onclick="switchTab('catalog')">
-        <span class="nav-icon">🗂️</span>
+      <button class="nav-item active" onclick="switchTab('catalog')">
+        <span class="nav-icon">🏠</span>
         <span>Каталог</span>
       </button>
-      <button class="nav-item" data-tab="authors" onclick="switchTab('authors')">
+      <button class="nav-item" onclick="switchTab('authors')">
         <span class="nav-icon">🎨</span>
         <span>Авторы</span>
       </button>
-      <button class="nav-item" data-tab="favorites" onclick="switchTab('favorites')">
+      <button class="nav-item" onclick="switchTab('favorites')" style="position: relative;">
         <span class="nav-icon">💚</span>
-        <span>Избранное <b id="nav-fav-count"></b></span>
+        <span class="nav-badge hidden" id="nav-fav-count">0</span>
+        <span>Избранное</span>
       </button>
-      <button class="nav-item" data-tab="cart" onclick="switchTab('cart')">
+      <button class="nav-item" onclick="switchTab('cart')" style="position: relative;">
         <span class="nav-icon">🛍️</span>
-        <span>Корзина <b id="nav-cart-count"></b></span>
+        <span class="nav-badge hidden" id="nav-cart-count">0</span>
+        <span>Корзина</span>
       </button>
-      <button class="nav-item" data-tab="profile" onclick="switchTab('profile')">
+      <button class="nav-item" onclick="switchTab('profile')">
         <span class="nav-icon">👤</span>
-        <span id="nav-profile-label">Профиль</span>
+        <span>Профиль</span>
       </button>
     </nav>
-  </div>
+
 
   <!-- Модальное окно товара -->
   <div class="modal hidden" id="product-modal">

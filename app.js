@@ -948,12 +948,27 @@ container.appendChild(row);
 
 }
 function updateBadges() {
-document.getElementById("fav-badge").textContent = favorites.length;
-const navFav = document.getElementById("nav-fav-count");
-if (navFav) navFav.textContent = favorites.length > 0 ? "(" + favorites.length + ")" : "";
-const totalCount = cart.reduce(function (sum, item) { return sum + item.count; }, 0);
-document.getElementById("cart-badge").textContent = totalCount;
-document.getElementById("nav-cart-count").textContent = totalCount > 0 ? "(" + totalCount + ")" : "";
+  const favEl = document.getElementById("fav-count");
+  if (favEl) favEl.textContent = favorites.length;
+
+  const navFav = document.getElementById("nav-fav-count");
+  if (navFav) {
+    navFav.textContent = favorites.length;
+    if (favorites.length > 0) navFav.classList.remove("hidden");
+    else navFav.classList.add("hidden");
+  }
+
+  const totalCount = cart.reduce(function (sum, item) { return sum + item.count; }, 0);
+
+  const cartEl = document.getElementById("cart-count");
+  if (cartEl) cartEl.textContent = totalCount;
+
+  const navCart = document.getElementById("nav-cart-count");
+  if (navCart) {
+    navCart.textContent = totalCount;
+    if (totalCount > 0) navCart.classList.remove("hidden");
+    else navCart.classList.add("hidden");
+  }
 }
 function openProductModal(id) {
 const p = products.find(function (item) { return item.id === id; });
