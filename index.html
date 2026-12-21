@@ -5,28 +5,45 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>MCYT.store — Магазин мерча</title>
   <link rel="stylesheet" href="style.css?v=4">
+    <link rel="preconnect" href="https://googleapis.com">
+    <link rel="preconnect" href="https://gstatic.com" crossorigin>
+    <link href="https://googleapis.com" rel="stylesheet">
+
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
 </head>
 <body>
+    <div id="theme-particles-layer" class="theme-particles-layer"></div>
   <div class="app-container">
     <!-- Шапка сайта -->
     <header class="header">
       <div class="header-top">
         <div class="logo" onclick="switchTab('catalog')">
-          <span class="logo-icon"></span>
+          <span class="logo-icon">✦</span>
           <span class="logo-text" id="store-name">MCYT.store</span>
         </div>
         <div class="header-actions">
+          <button class="icon-btn" id="theme-cycle-btn" onclick="cycleStoreTheme()" title="Сменить оформление витрины">
+            🌑 <span style="font-size: 11px; font-weight: 700;">Классика</span>
+          </button>
           <button class="icon-btn" onclick="switchTab('favorites')" title="Избранное">
-            💚 <span class="badge" id="fav-badge">0</span>
+            💚 <span class="badge" id="fav-count">0</span>
           </button>
           <button class="icon-btn" onclick="switchTab('cart')" title="Корзина">
-            🛍️ <span class="badge" id="cart-badge">0</span>
+            🛍️ <span class="badge" id="cart-count">0</span>
           </button>
           <button class="icon-btn menu-btn" onclick="toggleMenu()" title="Меню">☰</button>
         </div>
       </div>
+
+      <!-- Выпадающее меню -->
+      <div class="dropdown-menu hidden" id="dropdown-menu">
+        <a href="https://t.me" target="_blank" class="menu-item">📢 Telegram-канал магазина</a>
+        <a href="javascript:void(0)" onclick="goToFaq()" class="menu-item">📖 Полезная информация и FAQ</a>
+        <a href="https://t.me" target="_blank" class="menu-item">💬 Чат с поддержкой</a>
+        <button class="menu-item" onclick="switchTab('profile'); toggleMenu();">👤 Личный кабинет / Вход</button>
+      </div>
+    </header>
 
          <div class="dropdown-menu hidden" id="dropdown-menu">
      <a href="https://t.me/mcyt_merch" target="_blank" class="menu-item">📢 Telegram-канал магазина</a>

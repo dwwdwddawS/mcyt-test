@@ -1,9 +1,7 @@
 // === НАСТРОЙКИ TELEGRAM И SUPABASE ===
 const TG_BOT_TOKEN = "9039429467:AAHMsE_Vg_5eIemda1OjkaFgMC5MMENeYxs";
 const TG_CHAT_ID = "7813898392";
-
-const BUYER_BOT_TOKEN = "9251845139:AAFsttNykREQlK6rBMaXZKw9tNB0jkeBixs";
-const BUYER_BOT_USERNAME = "McytStore_bot";
+const BUYER_BOT_USERNAME = "mcyt_merchbot";
 
 
 
@@ -38,6 +36,7 @@ let appliedPromo = null;
 let favorites = JSON.parse(localStorage.getItem("mcyt_favs")) || new Array();
 
 document.addEventListener("DOMContentLoaded", function () {
+  initStoreTheme();
   initConfig();
   renderAuthors();
   renderFaq();
@@ -2691,4 +2690,172 @@ async function sendWebPushToUser(targetUserId, title, messageText) {
     });
   } catch (e) {}
 }
+// === УВЕДОМЛЕНИЯ ПОКУПАТЕЛЯМ В TELEGRAM (ВТОРОЙ БОТ) ===
+async function checkBuyerTgStatus() {
+  const btn = document.getElementById("btn-connect-tg-notify");
+  if (!btn || !currentUser) return;
+  const client = getSupabase();
+  if (!client) return;
 
+  const res = await client
+    .from("user_tg_links")
+    .select("tg_chat_id")
+    .eq("user_id", currentUser.id)
+    .maybeSingle();
+
+  if (res.data && res.data.tg_chat_id) {
+    btn.textContent = "✅ Уведомления в Telegram подключены";
+    btn.style.borderColor = "#1f5133";
+    btn.style.color = "#9ca3af";
+  } else {
+    btn.textContent = "🔔 Подключить уведомления в Telegram";
+    btn.style.borderColor = "#22c55e";
+    btn.style.color = "#4ade80";
+  }
+}
+
+async function connectBuyerTelegram() {
+  if (!currentUser) return;
+  const startCode = "MCYT-" + currentUser.id.replace(/-/g, "").slice(0, 8).toUpperCase();
+  const apiUrl = "https://api." + "telegram.org/bot" + TG_BOT_TOKEN + "/getUpdates";
+
+  async function tryBindFromUpdates() {
+    try {
+      const r = await fetch(apiUrl);
+      const data = await r.json();
+      if (data.ok && Array.isArray(data.result)) {
+        const match = data.result.reverse().find(function (upd) {
+          return upd.message && upd.message.text && upd.message.text.toUpperCase().indexOf(startCode) !== -1;
+        });
+
+        if (match && match.message && match.message.chat) {
+          const chatId = String(match.message.chat.id);
+          const client = getSupabase();
+          const upRes = await client.from("user_tg_links").upsert({
+            user_id: currentUser.id,
+            tg_chat_id: chatId
+          });
+
+          if (!upRes.error) {
+            showToast("Уведомления в Telegram успешно подключены! ✦");
+            checkBuyerTgStatus();
+            return true;
+          }
+        }
+      }
+    } catch (e) {}
+    return false;
+  }
+
+  // 1. Сначала проверяем, вдруг код уже отправлен боту
+  const alreadySent = await tryBindFromUpdates();
+  if (alreadySent) return;
+
+  // 2. Если ещё не отправлен — копируем код и открываем бота
+  if (navigator.clipboard) {
+    navigator.clipboard.writeText(startCode).catch(function () {});
+  }
+
+  alert(
+    "1. Скопируйте/вставьте этот код боту в Telegram: " + startCode + "\n" +
+    "2. После отправки кода вернитесь на сайт и снова нажмите кнопку «Подключить уведомления в Telegram»."
+  );
+
+  window.open("https://t." + "me/" + BUYER_BOT_USERNAME, "_blank");
+}
+
+
+async function notifyBuyerInTelegram(targetUserId, text) {
+  if (!targetUserId) return;
+  const client = getSupabase();
+  if (!client) return;
+
+  const res = await client
+    .from("user_tg_links")
+    .select("tg_chat_id")
+    .eq("user_id", targetUserId)
+    .maybeSingle();
+
+  if (res.data && res.data.tg_chat_id) {
+    const apiUrl = "https://api." + "telegram.org/bot" + TG_BOT_TOKEN + "/sendMessage";
+    fetch(apiUrl, {
+      method: "POST",
+      keepalive: true,
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        chat_id: res.data.tg_chat_id,
+        text: text
+      })
+    }).catch(function () {});
+  }
+}
+// === ПЕРЕКЛЮЧАТЕЛЬ ДИЗАЙНА ВИТРИНЫ ===
+const STORE_THEMES = new Array(
+  { id: "default", name: "Классика", icon: "🌑" },
+  { id: "neon-shelf", name: "Витрина", icon: "🎪" },
+  { id: "cork-board", name: "Стенд", icon: "📌" },
+  { id: "mc-chest", name: "Сундук MC", icon: "📦" },
+  { id: "sakura", name: "Сакура", icon: "🌸" },
+  { id: "cyberpunk", name: "Киберпанк", icon: "👾" }
+);
+
+function renderThemeParticles(themeId) {
+  const layer = document.getElementById("theme-particles-layer");
+  if (!layer) return;
+  layer.innerHTML = "";
+
+  if (themeId !== "sakura" && themeId !== "mc-chest" && themeId !== "cyberpunk") {
+    return;
+  }
+
+  const count = 18;
+  for (let i = 0; i < count; i++) {
+    const p = document.createElement("div");
+    p.className = "particle-item";
+    p.style.left = Math.random() * 100 + "vw";
+    p.style.animationDuration = (6 + Math.random() * 7).toFixed(1) + "s";
+    p.style.animationDelay = "-" + (Math.random() * 10).toFixed(1) + "s";
+    const scale = (0.7 + Math.random() * 0.7).toFixed(2);
+    p.style.width = Math.round(14 * scale) + "px";
+    if (themeId === "sakura") {
+      p.style.height = Math.round(10 * scale) + "px";
+    }
+    layer.appendChild(p);
+  }
+}
+
+function applyStoreTheme(themeId) {
+  document.body.classList.remove(
+    "theme-neon-shelf",
+    "theme-cork-board",
+    "theme-mc-chest",
+    "theme-sakura",
+    "theme-cyberpunk"
+  );
+  if (themeId && themeId !== "default") {
+    document.body.classList.add("theme-" + themeId);
+  }
+
+  const found = STORE_THEMES.find(function (t) { return t.id === themeId; }) || STORE_THEMES.at(0);
+  const btn = document.getElementById("theme-cycle-btn");
+  if (btn && found) {
+    btn.innerHTML = found.icon + ' <span style="font-size: 11px; font-weight: 700;">' + found.name + "</span>";
+  }
+
+  renderThemeParticles(themeId);
+}
+
+function initStoreTheme() {
+  const saved = localStorage.getItem("mcyt_store_theme") || "default";
+  applyStoreTheme(saved);
+}
+
+function cycleStoreTheme() {
+  const current = localStorage.getItem("mcyt_store_theme") || "default";
+  const idx = STORE_THEMES.findIndex(function (t) { return t.id === current; });
+  const next = STORE_THEMES.at((idx + 1) % STORE_THEMES.length);
+
+  localStorage.setItem("mcyt_store_theme", next.id);
+  applyStoreTheme(next.id);
+  showToast("Режим витрины: " + next.icon + " " + next.name);
+}
