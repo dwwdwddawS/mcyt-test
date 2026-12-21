@@ -2,9 +2,18 @@
 const TG_BOT_TOKEN = "9039429467:AAHMsE_Vg_5eIemda1OjkaFgMC5MMENeYxs";
 const TG_CHAT_ID = "7813898392";
 
+const BUYER_BOT_TOKEN = "9251845139:AAFsttNykREQlK6rBMaXZKw9tNB0jkeBixs";
+const BUYER_BOT_USERNAME = "McytStore_bot";
+
+
+
 const SUPABASE_URL = "https://" + "momorpbzfcafsaxomcuk.supabase.co";
 const SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im1vbW9ycGJ6ZmNhZnNheG9tY3VrIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTczMTYwNTIsImV4cCI6MjExMjg5MjA1Mn0.W18S02KNfMxtmYf7wpKLSnkvqDCaCOBb4J1CqIooOk4";
 const ADMIN_EMAIL = "kaganoyoisoma@gmail.com";
+
+const ONESIGNAL_APP_ID = "f9abe7d5-80a1-4509-9468-8ae386c135d9";
+const ONESIGNAL_REST_KEY = "hk3zu7ilvevs4mpms7i37evz6";
+
 
 let sbClient = null;
 function getSupabase() {
@@ -189,7 +198,7 @@ function updateProfileUI() {
     if (userTg && !document.getElementById("tg-username").value) {
       document.getElementById("tg-username").value = userTg;
     }
-
+    checkBuyerTgStatus();
     loadOrders();
     renderAdminCategories();
     renderAdminAuthors();
@@ -483,6 +492,13 @@ if (res.error) {
 showToast("Ошибка обновления заказа", true);
 } else {
 showToast("Статус заказа №" + orderId + " обновлён ");
+const ordRes = await client.from("orders").select("user_id").eq("id", orderId).maybeSingle();
+    if (ordRes.data && ordRes.data.user_id) {
+      notifyBuyerInTelegram(
+        ordRes.data.user_id,
+        "📦 Статус вашего заказа №" + orderId + " обновлён: " + newStatus + (newTrack ? "\n🚚 Трек-номер: " + newTrack : "")
+      );
+    }
 loadOrders();
 }
 }
@@ -2592,7 +2608,39 @@ async function sendOrderMessage() {
       showToast("Ошибка отправки: " + res.error.message, true);
     } else {
       loadOrderMessages(true);
+      if (isAdmin) {
+        const ordRes = await client.from("orders").select("user_id").eq("id", activeChatOrderId).maybeSingle();
+        if (ordRes.data && ordRes.data.user_id) {
+          sendWebPushToUser(
+            ordRes.data.user_id,
+            "Новое сообщение по заказу №" + activeChatOrderId + " 💬",
+            text ? text : "Продавец отправил фото в чат"
+          );
+        }
+      }
       updateSingleChatBadge(activeChatOrderId);
+            if (isAdmin) {
+        const ordRes = await client.from("orders").select("user_id").eq("id", activeChatOrderId).maybeSingle();
+        if (ordRes.data && ordRes.data.user_id) {
+          notifyBuyerInTelegram(
+            ordRes.data.user_id,
+            "💬 Продавец ответил в чате по заказу №" + activeChatOrderId + ":\n" + (text || "🖼️ Отправлено фото")
+          );
+        }
+      } else {
+        const tgNotifyText = "💬 Новое сообщение по заказу №" + activeChatOrderId +
+          "\n👤 От: " + currentSenderName +
+          (text ? "\n✉️ Текст: " + text : "\n🖼️ Отправлено фото");
+
+        const apiUrl = "https://api." + "telegram.org/bot" + TG_BOT_TOKEN + "/sendMessage";
+        fetch(apiUrl, {
+          method: "POST",
+          keepalive: true,
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ chat_id: TG_CHAT_ID, text: tgNotifyText })
+        }).catch(function () {});
+      }
+
     }
   } catch (err) {
     showToast("Ошибка отправки фото в чат", true);
@@ -2621,5 +2669,26 @@ async function updateSingleChatBadge(orderId) {
   } else {
     badge.classList.add("hidden");
   }
+}
+async function sendWebPushToUser(targetUserId, title, messageText) {
+  if (!targetUserId || !ONESIGNAL_APP_ID) return;
+
+  try {
+    await fetch("https://onesignal.com", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Authorization": "Key " + ONESIGNAL_REST_KEY
+      },
+      body: JSON.stringify({
+        app_id: ONESIGNAL_APP_ID,
+        include_aliases: { external_id: new Array(targetUserId) },
+        target_channel: "push",
+        headings: { ru: title, en: title },
+        contents: { ru: messageText, en: messageText },
+        url: window.location.origin + window.location.pathname
+      })
+    });
+  } catch (e) {}
 }
 
