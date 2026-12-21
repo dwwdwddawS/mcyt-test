@@ -2243,3 +2243,43 @@ body,
     display: none;
   }
 }
+/* === ФИКС КОНТРАСТНОСТИ ЗАГОЛОВКОВ В МОДАЛЬНОМ ОКНЕ ТОВАРА === */
+
+/* 1. Стенд (Аллея авторов) */
+body.theme-cork-board #product-modal h2,
+body.theme-cork-board #product-modal h3,
+body.theme-cork-board #product-modal h4 {
+  color: #1f140d !important;
+}
+
+body.theme-cork-board #product-modal p {
+  color: #4a3525 !important;
+}
+
+/* 2. Сакура */
+body.theme-sakura #product-modal h2,
+body.theme-sakura #product-modal h3,
+body.theme-sakura #product-modal h4 {
+  color: #4a1533 !important;
+}
+
+body.theme-sakura #product-modal p {
+  color: #6b2149 !important;
+}
+
+body.theme-sakura #product-modal .card-price {
+  background-color: #fbcfe8 !important;
+  color: #be185d !important;
+}
+
+/* 3. Сундук Minecraft */
+body.theme-mc-chest #product-modal h2,
+body.theme-mc-chest #product-modal h3,
+body.theme-mc-chest #product-modal h4 {
+  color: #ffffff !important;
+  text-shadow: 2px 2px 0 #373737 !important;
+}
+
+body.theme-mc-chest #product-modal p {
+  color: #262626 !important;
+}
