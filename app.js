@@ -2716,53 +2716,51 @@ async function checkBuyerTgStatus() {
 
 async function connectBuyerTelegram() {
   if (!currentUser) return;
-  const startCode = "MCYT-" + currentUser.id.replace(/-/g, "").slice(0, 8).toUpperCase();
-  const apiUrl = "https://api." + "telegram.org/bot" + TG_BOT_TOKEN + "/getUpdates";
 
-  async function tryBindFromUpdates() {
-    try {
-      const r = await fetch(apiUrl);
-      const data = await r.json();
-      if (data.ok && Array.isArray(data.result)) {
-        const match = data.result.reverse().find(function (upd) {
-          return upd.message && upd.message.text && upd.message.text.toUpperCase().indexOf(startCode) !== -1;
-        });
+  const botUrl = "https://t." + "me/" + BUYER_BOT_USERNAME;
+  const infoBotUrl = "https://t." + "me/userinfobot";
 
-        if (match && match.message && match.message.chat) {
-          const chatId = String(match.message.chat.id);
-          const client = getSupabase();
-          const upRes = await client.from("user_tg_links").upsert({
-            user_id: currentUser.id,
-            tg_chat_id: chatId
-          });
-
-          if (!upRes.error) {
-            showToast("Уведомления в Telegram успешно подключены! ✦");
-            checkBuyerTgStatus();
-            return true;
-          }
-        }
-      }
-    } catch (e) {}
-    return false;
-  }
-
-  // 1. Сначала проверяем, вдруг код уже отправлен боту
-  const alreadySent = await tryBindFromUpdates();
-  if (alreadySent) return;
-
-  // 2. Если ещё не отправлен — копируем код и открываем бота
-  if (navigator.clipboard) {
-    navigator.clipboard.writeText(startCode).catch(function () {});
-  }
-
-  alert(
-    "1. Скопируйте/вставьте этот код боту в Telegram: " + startCode + "\n" +
-    "2. После отправки кода вернитесь на сайт и снова нажмите кнопку «Подключить уведомления в Telegram»."
+  const step1 = confirm(
+    "Чтобы получать уведомления о сообщениях и статусе заказа в Telegram:\n\n" +
+    "1. Сначала обязательно нажмите «Запустить» (/start) в нашем боте @" + BUYER_BOT_USERNAME + ".\n" +
+    "2. Узнайте свой цифровой Telegram ID в боте @userinfobot (просто нажмите Start).\n\n" +
+    "Нажмите ОК, чтобы ввести ваш Telegram ID сейчас (или Отмена, чтобы открыть нашего бота)."
   );
 
-  window.open("https://t." + "me/" + BUYER_BOT_USERNAME, "_blank");
+  if (!step1) {
+    window.open(botUrl, "_blank");
+    return;
+  }
+
+  const rawId = prompt(
+    "Вставьте ваш цифровой Telegram ID (только цифры, например 7813898392).\n" +
+    "Узнать свой ID можно за 2 секунды в боте @userinfobot:"
+  );
+
+  if (!rawId) return;
+  const cleanId = rawId.trim().replace(/\D/g, "");
+
+  if (!cleanId || cleanId.length < 5) {
+    showToast("Неверный формат ID! Введите только цифры.", true);
+    return;
+  }
+
+  const client = getSupabase();
+  if (!client) return;
+
+  const upRes = await client.from("user_tg_links").upsert({
+    user_id: currentUser.id,
+    tg_chat_id: cleanId
+  });
+
+  if (upRes.error) {
+    alert("Ошибка базы Supabase: " + upRes.error.message);
+  } else {
+    showToast("Уведомления в Telegram успешно подключены! ✦");
+    checkBuyerTgStatus();
+  }
 }
+
 
 
 async function notifyBuyerInTelegram(targetUserId, text) {
