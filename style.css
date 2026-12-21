@@ -2208,3 +2208,38 @@ body.theme-cyberpunk .particle-item {
     transform: translateY(105vh) translateX(-10px) rotate(360deg);
   }
 }
+/* === ФИКС ШАПКИ И ШИРИНЫ НА УЗКИХ ЭКРАНАХ ТЕЛЕФОНОВ === */
+html,
+body,
+.app-container {
+  max-width: 100%;
+  overflow-x: hidden;
+}
+
+.app-container {
+  max-width: 480px;
+}
+
+@media (max-width: 420px) {
+  .header {
+    padding: 10px 12px;
+  }
+
+  .logo {
+    font-size: 16px;
+    gap: 5px;
+  }
+
+  .header-actions {
+    gap: 5px;
+  }
+
+  .header-actions .icon-btn {
+    padding: 5px 8px;
+    font-size: 13px;
+  }
+
+  #theme-cycle-btn span {
+    display: none;
+  }
+}
