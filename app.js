@@ -2710,7 +2710,9 @@ async function checkBuyerTgStatus() {
   if (!btn || !currentUser) return;
 
   const localKey = "mcyt_tg_linked_" + currentUser.id;
-  if (localStorage.getItem(localKey) === "1") {
+  const isLocallyLinked = localStorage.getItem(localKey) === "1";
+
+  if (isLocallyLinked) {
     btn.textContent = "✅ Уведомления в Telegram подключены";
     btn.style.borderColor = "#1f5133";
     btn.style.color = "#9ca3af";
@@ -2725,6 +2727,8 @@ async function checkBuyerTgStatus() {
     .eq("user_id", currentUser.id)
     .maybeSingle();
 
+  if (res.error) return;
+
   if (res.data && res.data.tg_chat_id) {
     localStorage.setItem(localKey, "1");
     btn.textContent = "✅ Уведомления в Telegram подключены";
@@ -2738,12 +2742,18 @@ async function checkBuyerTgStatus() {
   }
 }
 
-
 async function connectBuyerTelegram() {
   if (!currentUser) return;
 
+  const localKey = "mcyt_tg_linked_" + currentUser.id;
+  if (
+    localStorage.getItem(localKey) === "1" &&
+    !confirm("Уведомления в Telegram уже подключены! Хотите привязать другой Telegram ID?")
+  ) {
+    return;
+  }
+
   const botUrl = "https://t." + "me/" + BUYER_BOT_USERNAME;
-  const infoBotUrl = "https://t." + "me/userinfobot";
 
   const step1 = confirm(
     "Чтобы получать уведомления о сообщениях и статусе заказа в Telegram:\n\n" +
@@ -2781,12 +2791,12 @@ async function connectBuyerTelegram() {
   if (upRes.error) {
     alert("Ошибка базы Supabase: " + upRes.error.message);
   } else {
+    localStorage.setItem(localKey, "1");
     showToast("Уведомления в Telegram успешно подключены! ");
     checkBuyerTgStatus();
-    localStorage.setItem("mcyt_tg_linked_" + currentUser.id, "1");
   }
-
 }
+
 
 
 
