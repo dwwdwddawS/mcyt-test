@@ -54,8 +54,15 @@ function initConfig() {
 
 
 function checkUrlItem() {
-  const params = new URLSearchParams(window.location.search);
-  const itemId = parseInt(params.get("item"), 10);
+  let rawId = null;
+  if (window.location.hash && window.location.hash.indexOf("item=") !== -1) {
+    rawId = window.location.hash.split("item=")[1].split("&")[0];
+  } else {
+    const params = new URLSearchParams(window.location.search);
+    rawId = params.get("item");
+  }
+
+  const itemId = parseInt(rawId, 10);
   if (itemId && products.some(function (p) { return p.id === itemId; })) {
     setTimeout(function () {
       openProductModal(itemId);
@@ -1083,6 +1090,7 @@ shareBtn.style.cssText = "padding: 13px 16px; font-size: 16px; flex-shrink: 0;";
 shareBtn.title = "Поделиться товаром";
 shareBtn.textContent = "🔗";
 shareBtn.onclick = function () {
+const shareUrl = window.location.origin + window.location.pathname + "#product=" + p.id;
 shareProduct(p);
 };
 actionsRow.appendChild(addBtn);
@@ -1101,18 +1109,19 @@ loadProductReviews(p.id);
 document.getElementById("product-modal").classList.remove("hidden");
 }
 function shareProduct(product) {
-const baseUrl = window.location.origin + window.location.pathname;
-const shareUrl = baseUrl + "?item=" + product.id;
-if (navigator.clipboard && navigator.clipboard.writeText) {
-navigator.clipboard.writeText(shareUrl).then(function () {
-showToast("Ссылка на «" + product.title + "» скопирована ");
-}).catch(function () {
-fallbackCopy(shareUrl, product.title);
-});
-} else {
-fallbackCopy(shareUrl, product.title);
+  const baseUrl = window.location.origin + window.location.pathname;
+  const shareUrl = baseUrl + "#item=" + product.id;
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(shareUrl).then(function () {
+      showToast("Ссылка на «" + product.title + "» скопирована ✦");
+    }).catch(function () {
+      fallbackCopy(shareUrl, product.title);
+    });
+  } else {
+    fallbackCopy(shareUrl, product.title);
+  }
 }
-}
+
 function fallbackCopy(text, title) {
 const tempInput = document.createElement("input");
 tempInput.value = text;
@@ -1123,10 +1132,10 @@ document.body.removeChild(tempInput);
 showToast("Ссылка на «" + title + "» скопирована ");
 }
 function closeModal(modalId) {
-document.getElementById(modalId).classList.add("hidden");
-if (window.location.search) {
-window.history.replaceState({}, "", window.location.pathname);
-}
+  document.getElementById(modalId).classList.add("hidden");
+  if (window.location.search || window.location.hash) {
+    window.history.replaceState({}, "", window.location.pathname);
+  }
 }
 const tabOrder = new Array("catalog", "authors", "favorites", "cart", "profile");
 let currentTab = "catalog";
@@ -2718,7 +2727,16 @@ async function sendWebPushToUser(targetUserId, title, messageText) {
 }
 async function checkBuyerTgStatus() {
   const btn = document.getElementById("btn-connect-tg-notify");
-  if (!btn || !currentUser) return;
+  if (!btn) return;
+
+  if (!currentUser) {
+    const client = getSupabase();
+    if (client) {
+      const sRes = await client.auth.getSession();
+      if (sRes.data && sRes.data.session) currentUser = sRes.data.session.user;
+    }
+  }
+  if (!currentUser) return;
 
   const localKey = "mcyt_tg_linked_" + currentUser.id;
   if (localStorage.getItem(localKey) === "1") {
@@ -2736,19 +2754,14 @@ async function checkBuyerTgStatus() {
     .eq("user_id", currentUser.id)
     .maybeSingle();
 
-  if (res.error) return;
-
-  if (res.data && res.data.tg_chat_id) {
+  if (!res.error && res.data && res.data.tg_chat_id) {
     localStorage.setItem(localKey, "1");
     btn.textContent = "✅ Уведомления в Telegram подключены";
     btn.style.borderColor = "#1f5133";
     btn.style.color = "#9ca3af";
-  } else if (localStorage.getItem(localKey) !== "1") {
-    btn.textContent = "🔔 Подключить уведомления в Telegram";
-    btn.style.borderColor = "#22c55e";
-    btn.style.color = "#4ade80";
   }
 }
+
 
 async function connectBuyerTelegram() {
   if (!currentUser) return;
@@ -2901,4 +2914,27 @@ function cycleStoreTheme() {
   localStorage.setItem("mcyt_store_theme", next.id);
   applyStoreTheme(next.id);
   showToast("Режим витрины: " + next.icon + " " + next.name);
+}
+function checkUrlProductParam() {
+  let prodId = null;
+
+  if (window.location.hash && window.location.hash.indexOf("product=") !== -1) {
+    prodId = window.location.hash.split("product=")[1].split("&")[0];
+  } else {
+    const params = new URLSearchParams(window.location.search);
+    prodId = params.get("product");
+  }
+
+  if (!prodId) return;
+
+  const cleanId = decodeURIComponent(String(prodId)).trim();
+  const found = products.find(function (item) {
+    return String(item.id).trim() === cleanId;
+  });
+
+  if (found) {
+    setTimeout(function () {
+      openProductModal(found.id);
+    }, 150);
+  }
 }
