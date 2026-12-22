@@ -1131,6 +1131,9 @@ window.history.replaceState({}, "", window.location.pathname);
 const tabOrder = new Array("catalog", "authors", "favorites", "cart", "profile");
 let currentTab = "catalog";
 function switchTab(tabName) {
+if (tabId === "profile") {
+    checkBuyerTgStatus();
+}
 if (tabName === currentTab) {
 window.scrollTo({ top: 0, behavior: "smooth" });
 return;
@@ -2710,9 +2713,7 @@ async function checkBuyerTgStatus() {
   if (!btn || !currentUser) return;
 
   const localKey = "mcyt_tg_linked_" + currentUser.id;
-  const isLocallyLinked = localStorage.getItem(localKey) === "1";
-
-  if (isLocallyLinked) {
+  if (localStorage.getItem(localKey) === "1") {
     btn.textContent = "✅ Уведомления в Telegram подключены";
     btn.style.borderColor = "#1f5133";
     btn.style.color = "#9ca3af";
@@ -2734,8 +2735,7 @@ async function checkBuyerTgStatus() {
     btn.textContent = "✅ Уведомления в Telegram подключены";
     btn.style.borderColor = "#1f5133";
     btn.style.color = "#9ca3af";
-  } else {
-    localStorage.removeItem(localKey);
+  } else if (localStorage.getItem(localKey) !== "1") {
     btn.textContent = "🔔 Подключить уведомления в Telegram";
     btn.style.borderColor = "#22c55e";
     btn.style.color = "#4ade80";
