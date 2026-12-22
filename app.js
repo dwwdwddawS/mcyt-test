@@ -1130,31 +1130,39 @@ window.history.replaceState({}, "", window.location.pathname);
 }
 const tabOrder = new Array("catalog", "authors", "favorites", "cart", "profile");
 let currentTab = "catalog";
-function switchTab(tabName) {
-if (tabId === "profile") {
-    checkBuyerTgStatus();
-}
-if (tabName === currentTab) {
-window.scrollTo({ top: 0, behavior: "smooth" });
-return;
-}
-const oldIndex = tabOrder.indexOf(currentTab);
-const newIndex = tabOrder.indexOf(tabName);
-const directionClass = newIndex >= oldIndex ? "slide-right" : "slide-left";
-currentTab = tabName;
-document.querySelectorAll(".tab-content").forEach(function (el) {
-el.classList.remove("active", "slide-right", "slide-left");
-});
-document.querySelectorAll(".nav-item").forEach(function (el) {
-el.classList.remove("active");
-});
-const nextTab = document.getElementById("tab-" + tabName);
-if (nextTab) {
-nextTab.classList.add("active", directionClass);
-}
-const navBtn = document.querySelector('.nav-item[data-tab="' + tabName + '"]');
-if (navBtn) navBtn.classList.add("active");
-window.scrollTo({ top: 0, behavior: "smooth" });
+const TAB_ORDER = ["catalog", "authors", "favorites", "cart", "profile"];
+let currentTabId = "catalog";
+
+function switchTab(tabId) {
+  const oldIndex = TAB_ORDER.indexOf(currentTabId);
+  const newIndex = TAB_ORDER.indexOf(tabId);
+  const animClass = newIndex >= oldIndex ? "slide-right" : "slide-left";
+  currentTabId = tabId;
+
+  document.querySelectorAll(".tab-content").forEach(function (sec) {
+    sec.classList.remove("active", "slide-right", "slide-left");
+  });
+
+  const target = document.getElementById("tab-" + tabId);
+  if (target) {
+    target.classList.add("active");
+    void target.offsetWidth;
+    target.classList.add(animClass);
+  }
+
+  document.querySelectorAll(".nav-item").forEach(function (btn, idx) {
+    if (TAB_ORDER[idx] === tabId) btn.classList.add("active");
+    else btn.classList.remove("active");
+  });
+
+  const menu = document.getElementById("dropdown-menu");
+  if (menu) menu.classList.add("hidden");
+
+  if (tabId === "favorites") renderFavorites();
+  if (tabId === "cart") renderCart();
+  if (tabId === "profile") checkBuyerTgStatus();
+
+  window.scrollTo({ top: 0, behavior: "smooth" });
 }
 function setupEventListeners() {
 document.getElementById("search-btn").addEventListener("click", applyFilters);
