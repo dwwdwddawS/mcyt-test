@@ -2705,10 +2705,17 @@ async function sendWebPushToUser(targetUserId, title, messageText) {
     });
   } catch (e) {}
 }
-// === УВЕДОМЛЕНИЯ ПОКУПАТЕЛЯМ В TELEGRAM (ВТОРОЙ БОТ) ===
 async function checkBuyerTgStatus() {
   const btn = document.getElementById("btn-connect-tg-notify");
   if (!btn || !currentUser) return;
+
+  const localKey = "mcyt_tg_linked_" + currentUser.id;
+  if (localStorage.getItem(localKey) === "1") {
+    btn.textContent = "✅ Уведомления в Telegram подключены";
+    btn.style.borderColor = "#1f5133";
+    btn.style.color = "#9ca3af";
+  }
+
   const client = getSupabase();
   if (!client) return;
 
@@ -2719,15 +2726,18 @@ async function checkBuyerTgStatus() {
     .maybeSingle();
 
   if (res.data && res.data.tg_chat_id) {
+    localStorage.setItem(localKey, "1");
     btn.textContent = "✅ Уведомления в Telegram подключены";
     btn.style.borderColor = "#1f5133";
     btn.style.color = "#9ca3af";
   } else {
+    localStorage.removeItem(localKey);
     btn.textContent = "🔔 Подключить уведомления в Telegram";
     btn.style.borderColor = "#22c55e";
     btn.style.color = "#4ade80";
   }
 }
+
 
 async function connectBuyerTelegram() {
   if (!currentUser) return;
@@ -2771,9 +2781,11 @@ async function connectBuyerTelegram() {
   if (upRes.error) {
     alert("Ошибка базы Supabase: " + upRes.error.message);
   } else {
-    showToast("Уведомления в Telegram успешно подключены! ✦");
+    showToast("Уведомления в Telegram успешно подключены! ");
     checkBuyerTgStatus();
+    localStorage.setItem("mcyt_tg_linked_" + currentUser.id, "1");
   }
+
 }
 
 

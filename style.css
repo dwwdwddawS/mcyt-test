@@ -2709,8 +2709,8 @@ body.theme-sakura .profile-hero {
 }
 
 body.theme-sakura .profile-banner {
-  background: linear-gradient(135deg, #591c42 0%, #9d174d 50%, #f472b6 100%) !important;
-  border-bottom-color: #f472b6 !important;
+  background: linear-gradient(135deg, #591c42 0%, #9d174d 50%, #f472b6 100%) 
+  border-bottom-color #f472b6 
 }
 
 body.theme-sakura .profile-avatar-wrap,
